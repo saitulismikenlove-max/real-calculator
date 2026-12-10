@@ -1,0 +1,10 @@
+{
+  "name": "REAL CALCULATOR",
+  "short_name": "REAL CALC",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "description": "Calculate Smart",
+  "icons": []
+}
