@@ -1,1 +1,102 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<meta name="description" content="REAL CALCULATOR - Calculate Smart">
+<link rel="manifest" href="manifest.webmanifest">
+<title>REAL CALCULATOR</title>
+<style>
+:root{color-scheme:dark;--gold:#f5c400;--black:#080808;--panel:#171717}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:#fff;font-family:Arial,sans-serif;text-align:center;padding:18px 12px 28px}
+.app{max-width:480px;margin:auto}
+header{padding:14px 4px 18px}
+.brand{font-size:clamp(25px,7vw,38px);font-weight:900;letter-spacing:1px;color:var(--gold)}
+.tag{color:#ddd;font-size:14px;margin-top:5px}
+#screen{width:100%;height:104px;border:2px solid var(--gold);border-radius:18px;background:#1b1b1b;color:var(--gold);font-size:clamp(28px,8vw,40px);text-align:right;padding:14px;margin:8px 0 14px}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+button{min-height:64px;border-radius:15px;border:1px solid #d69f00;background:linear-gradient(#292929,#101010);color:white;font-size:25px;font-weight:700;touch-action:manipulation}
+button:focus-visible{outline:3px solid white;outline-offset:2px}
+button.op{background:linear-gradient(#ffda27,#d99a00);color:#111}
+button.clear{background:#e52b2b;border-color:#ff7474}
+button.equal{grid-column:span 2;background:linear-gradient(#ffda27,#d99a00);color:#111}
+.zero{grid-column:span 2}
+section{border:1px solid var(--gold);border-radius:16px;margin-top:22px;padding:12px;text-align:left}
+.hist-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--gold);font-weight:bold;font-size:20px}
+.small{min-height:40px;font-size:13px;padding:7px 10px;border-radius:10px}
+#history{list-style:none;padding:0;margin:10px 0 0;max-height:210px;overflow:auto}
+#history li{padding:9px 4px;border-top:1px solid #393939;display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+#history strong{color:var(--gold)}
+footer{color:var(--gold);font-style:italic;margin:22px 0 0}
+#status{font-size:12px;color:#aaa;margin-top:12px}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div class="brand">♛ REAL CALCULATOR</div><div class="tag">Calculate Smart · SEG</div></header>
+<input id="screen" aria-label="Calculator display" value="0" readonly>
+<div class="keys" aria-label="Calculator keys">
+<button class="clear" data-action="clear">AC</button><button data-value="%">%</button><button class="op" data-value="/">÷</button><button data-action="back">⌫</button>
+<button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="op" data-value="*">×</button>
+<button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="op" data-value="-">−</button>
+<button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="op" data-value="+">+</button>
+<button class="zero" data-value="0">0</button><button data-value=".">.</button><button class="equal" data-action="equals">=</button>
+</div>
+<section>
+<div class="hist-head"><span>◷ HISTORY</span><button class="small" id="clearHistory">Clear History</button></div>
+<ul id="history"></ul>
+</section>
+<footer>From Zero to Greatness.</footer>
+<div id="status" aria-live="polite">Ready · Works offline after first successful load</div>
+</main>
+<script>
+const screen=document.getElementById('screen');
+const historyList=document.getElementById('history');
+let justCalculated=false;
+let history=[];
+try{history=JSON.parse(localStorage.getItem('realCalcHistory')||'[]')}catch(e){history=[]}
+function renderHistory(){
+ historyList.replaceChildren();
+ history.slice(0,30).forEach(entry=>{
+  const li=document.createElement('li');
+  const expr=document.createElement('span');expr.textContent=entry.expr+' = ';
+  const result=document.createElement('strong');result.textContent=entry.result;
+  li.append(expr,result);historyList.append(li);
+ });
+}
+function saveHistory(){try{localStorage.setItem('realCalcHistory',JSON.stringify(history.slice(0,30)))}catch(e){}}
+function add(v){
+ if(screen.value==='Error'||justCalculated){screen.value='0';justCalculated=false}
+ if(screen.value==='0' && /[0-9.]/.test(v)) screen.value=v;
+ else screen.value+=v;
+}
+function clear(){screen.value='0';justCalculated=false}
+function back(){screen.value=screen.value.length>1?screen.value.slice(0,-1):'0';justCalculated=false}
+function calculate(){
+ const original=screen.value;
+ try{
+  let exp=original.replace(/×/g,'*').replace(/÷/g,'/').replace(/%/g,'/100');
+  if(!/^[0-9+\-*/().\s]+$/.test(exp)) throw Error();
+  const result=Function('"use strict";return ('+exp+')')();
+  if(typeof result!=='number'||!Number.isFinite(result))throw Error();
+  const rounded=Number.parseFloat(result.toPrecision(12));
+  history.unshift({expr:original,result:String(rounded)});
+  history=history.slice(0,30);saveHistory();renderHistory();
+  screen.value=String(rounded);justCalculated=true;
+ }catch(e){screen.value='Error';justCalculated=true}
+}
+document.querySelector('.keys').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.value!==undefined)add(b.dataset.value);
+ if(b.dataset.action==='clear')clear();
+ if(b.dataset.action==='back')back();
+ if(b.dataset.action==='equals')calculate();
+});
+document.getElementById('clearHistory').addEventListener('click',()=>{history=[];saveHistory();renderHistory()});
+renderHistory();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
